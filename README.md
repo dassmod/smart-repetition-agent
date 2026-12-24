@@ -2,6 +2,15 @@
 
 An agentic spaced-repetition tutor that reads your own notes, asks you real questions about them, and *adapts its own next move at runtime* instead of following a fixed script: if your answer is shaky, it drops the difficulty and asks again on the same material before deciding you're done, and if you say you don't know, it teaches the concept properly instead of just marking you wrong. Every session's outcome is scheduled with FSRS and provable on-chain.
 
+## Status
+
+Parked since August 2026. What is true of the code as it stands:
+
+- **Checked automatically:** 65 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
+- **Needs your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins.
+- **Started, not wired in:** one card per retrieval prompt, in `agent/src/course_parser/lesson_cards.py`. The scheduler still keeps two cards per lesson.
+- **Not built:** the local page that `STRATA.md` describes. That file is a spec, and no code for it exists yet.
+
 ## What It Does
 
 ```
@@ -37,8 +46,10 @@ smart-repetition-agent/
 │   │   ├── adaptive_dialogue.py    # the heart: ask/answer/diagnose/downgrade/explain, CLI demo
 │   │   └── telegram_dialogue.py    # same loop, wired for an externally-supplied lesson
 │   └── src/
+│       ├── settings.py             # loads .env, resolves vault and lesson paths
 │       ├── course_parser/
 │       │   ├── parser.py           # reads a vault, extracts content
+│       │   ├── lesson_cards.py     # one card per retrieval prompt (not wired in yet)
 │       │   └── models.py           # Lesson, Chapter, Course dataclasses
 │       ├── retrieval/
 │       │   ├── embedder.py         # local embeddings (model2vec), no API key
@@ -63,8 +74,13 @@ smart-repetition-agent/
 │   ├── Coffee Science/             # a tiny bundled course, no vault required
 │   └── build_demo_data.py          # generates data/demo_courses.json from it
 ├── data/
-│   ├── courses.json                # parsed course structure (yours, once configured)
+│   ├── demo_courses.json           # the demo course, with paths relative to the repo
+│   ├── courses.json                # parsed course structure, gitignored (yours, once configured)
 │   └── review_state.json           # FSRS card states, gitignored (your personal progress)
+├── tests/                          # 65 Python tests, and mutations.py, which breaks the code to check them
+├── requirements.txt                # what the code imports, pinned
+├── constraints.txt                 # everything those packages pull in, pinned
+├── requirements-dev.txt            # the above plus pytest
 ├── .env.example
 ├── LICENSE
 └── README.md
@@ -72,16 +88,24 @@ smart-repetition-agent/
 
 ## Try It Without Your Own Vault
 
-A bundled two-lesson course ships in `demo/`, so you can try the whole pipeline immediately:
+A bundled two-lesson course ships in `demo/`, so you can try the dialogue loop without a vault. Do the [Installation](#installation) steps first, then:
 
 ```bash
-python demo/build_demo_data.py
 cp data/demo_courses.json data/courses.json
-rm -rf data/vault_index   # force a fresh embed over the demo lessons
+rm -rf data/vault_index   # only matters if you indexed another course before
 python agent/graph/adaptive_dialogue.py
 ```
 
-Type an answer, say "I don't know" to see the teaching mode, or give a shaky answer to see the down-a-rung retry.
+The first run needs the network for two things:
+
+- The embedding model, `minishlab/potion-base-8M`, downloads from Hugging Face on first use, and the library caches it under `~/.cache/huggingface`. It needs no account and no key.
+- Every question, grade and explanation is a call to the Claude API, so `ANTHROPIC_API_KEY` has to be set in `.env`. Without a key the demo stops and says so. With a wrong key it prints the API error and shows "Failed to generate question" in place of a question. Stop it with Ctrl+C and fix the key.
+
+Then it asks one question about the coffee course. Type an answer, or say "I don't know" to see the teaching mode.
+
+The demo has two limits. A fresh clone has only new cards, and a new card starts at level 1, the lowest, so a shaky answer ends the dialogue as bottomed out. The step down to an easier question needs a card at level 2 or above. And the terminal demo only asks, grades and teaches. It saves no review state and submits no proof. The Telegram bot does both.
+
+The repo ships `data/demo_courses.json`, and it is exactly what `python demo/build_demo_data.py` writes. Run that script only after changing the demo lessons.
 
 ## Using Your Own Obsidian Vault
 
@@ -95,6 +119,15 @@ Your-Vault/
             ├── Lesson 02 - Topic.md
             └── ...
 ```
+
+Set `VAULT_COURSES_PATH` in `.env` to the folder that holds your courses. That is `Courses` in the tree above, and it can sit anywhere. Then parse it:
+
+```bash
+python agent/src/course_parser/parser.py
+rm -rf data/vault_index   # the index still holds the old lessons
+```
+
+The parser writes `data/courses.json`. The search index in `data/vault_index` does not notice that the courses changed, and a stale index hands the dialogue an empty lesson. Delete it after every parse.
 
 ### `_course.yaml` Format
 
@@ -128,21 +161,24 @@ lesson_number: 1
 
 ## Installation
 
+Use Python 3.12, 3.13 or 3.14. Python 3.15 does not work yet: several of the pinned packages have no build for it.
+
 ```bash
 git clone https://github.com/dassmod/smart-repetition-agent.git
 cd smart-repetition-agent
 
-python3 -m venv .venv
-.venv/bin/python -m pip install pyyaml py-fsrs anthropic model2vec numpy \
-    python-telegram-bot web3 python-dotenv
+python3.14 -m venv .venv     # or python3.13, python3.12
+source .venv/bin/activate    # from here on, `python` means the one in .venv
+python -m pip install -r requirements.txt
 
 cp .env.example .env
 # fill in .env with your real ANTHROPIC_API_KEY (required) and, optionally,
 # TELEGRAM_BOT_TOKEN / SEPOLIA_RPC_URL / SEPOLIA_PRIVATE_KEY / POK_CONTRACT_ADDRESS / ATTESTOR_ADDRESS
-
-# then either try the bundled demo (see above), or parse your own vault:
-cd agent/src/course_parser && python parser.py
 ```
+
+`requirements.txt` pins the packages the code imports, and `constraints.txt` pins everything they pull in, to the versions I built and last ran the project with. The code reads `.env` by itself, so you do not have to export anything in the shell.
+
+Then try the bundled demo above, or parse your own vault.
 
 ## Usage
 
@@ -152,14 +188,25 @@ cd agent/src/course_parser && python parser.py
 python agent/graph/adaptive_dialogue.py
 ```
 
-Picks whichever real lesson is due, asks one question at the difficulty your FSRS history has earned, and reacts to your real answer: solid ends the dialogue, fuzzy retries one level easier, "I don't know" opens a real teaching conversation.
+It reads `data/courses.json`, so copy the demo data or parse your own vault first. Picks whichever real lesson is due, asks one question at the difficulty your FSRS history has earned, and reacts to your real answer: solid ends the dialogue, fuzzy retries one level easier, "I don't know" opens a real teaching conversation.
 
 ### The Telegram bot
 
 ```bash
-export $(grep -v '^#' .env | xargs)
 python -m bot.telegram_bot
 ```
+
+The bot needs more than the demo does:
+
+- `TELEGRAM_BOT_TOKEN`, `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` and `POK_CONTRACT_ADDRESS` in `.env`, next to the Claude key, and a `data/courses.json`.
+- The contract's ABI, which it loads from `contracts/out/`. That folder is not in the repo, so build the contract once (this needs [Foundry](https://book.getfoundry.sh)):
+
+  ```bash
+  git submodule update --init
+  cd contracts && forge build && cd ..
+  ```
+
+- A contract that accepts your key. The bot signs every proof with `SEPOLIA_PRIVATE_KEY`, and the contract only takes signatures from an authorised attestor. The contract under [Deployed contract](#deployed-contract) authorises my key. To record proofs of your own, deploy a copy with `contracts/script/Deploy.s.sol` and put its address in `.env`.
 
 Commands: `/review`, `/status`, `/skip`, `/stop`. The same dialogue loop drives it, paused between your messages via a LangGraph checkpointer, so it survives a real gap between question and reply, however long.
 
@@ -275,6 +322,7 @@ One honest limitation: because Telegram users hold no keys, the learner address 
 ### Contract tests
 
 ```bash
+git submodule update --init   # forge-std, once
 cd contracts
 forge test
 ```
@@ -298,6 +346,32 @@ Coverage alone proves lines ran, not that assertions bite, so the suite was chec
 
 `test/Eip712Interop.t.sol` pins the EIP-712 encoding against the Python signer. The two are written independently, so a drifting type string would make every signature recover to the wrong address with nothing to indicate why. The digests were verified byte for byte against `eth-account`.
 
+## Tests
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+65 tests, about ten seconds, no network and no keys. GitHub runs them on every push to `main` and on every pull request (`.github/workflows/tests.yml`).
+
+Stand-ins replace the model, the embedding model and the chain, so the tests check what this repo decides and say nothing about how well a model answers:
+
+| What the tests check | How |
+|---|---|
+| Where the dialogue goes after a solid answer, a fuzzy one, a fuzzy one at the lowest level, and "I don't know", in those words or in others. That it pauses and resumes. That two learners' paused dialogues stay apart | They run the real graphs, the bot's and the terminal demo's, with the model's replies written in advance |
+| The first attempt decides a dialogue's rating, and each score maps to its FSRS rating | `rate_dialogue`, alone and at the end of a graph run |
+| Which cards exist, when a card is due, and that review state survives a save and a load | The real FSRS scheduler, on the demo course |
+| Chunking, the cosine score, the ranking by it, and index save and load | A stand-in embedder that counts words |
+| The Python signer signs the digest printed under [Deployed contract](#deployed-contract), and every proof in a session gets its own session id | The test recovers the signer from that digest, and fails to once an input, the chain id or the contract address changes |
+| Lesson cards take only the prompts under their heading, and a card keeps its id when the prompts change order | Small lesson files that the test writes |
+| The vault parser reads a courses folder, and vault folders and keys reach the code from `.env` | The parser runs on the demo course in a scratch copy, and each entry point starts in a fresh interpreter |
+| The demo data matches the demo lessons, and no tracked file holds a home-folder path | The test runs the builder again and scans every tracked file |
+
+No test checks how good the generated questions and grades are, retrieval with the real embedding model, the Telegram bot's own handlers, the review loop of the legacy CLI, live submission to Sepolia, or what the terminal demo prints and reads.
+
+A passing test only counts if it can fail. `python tests/mutations.py` breaks the code on purpose in 57 places, one at a time, and prints the test that notices. 53 of the breaks sit in code the tests cover, and each of them fails a test. The other 4 sit in the untested parts named above, and they pass. They are in the script so that the limits can be run, and not only read.
+
 ## Why FSRS Over SM-2?
 
 FSRS (Free Spaced Repetition Scheduler) replaced SM-2 as the default in Anki:
@@ -317,7 +391,7 @@ FSRS uses machine learning to model your individual forgetting curve, scheduling
 | Language | Python 3.14 |
 | Agent orchestration | LangGraph (interrupt/checkpointer for pause-and-resume) |
 | Semantic retrieval | model2vec (local static embeddings, no API key), numpy (cosine similarity) |
-| Spaced repetition | py-fsrs |
+| Spaced repetition | py-fsrs (the `fsrs` package on PyPI) |
 | Question generation & grading | Claude API (Anthropic) |
 | Telegram interface | python-telegram-bot |
 | Blockchain | Solidity, Foundry, Sepolia testnet |

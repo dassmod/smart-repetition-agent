@@ -8,8 +8,8 @@ Usage:
 """
 
 import sys
-from pathlib import Path
 
+from agent.src.settings import require_dir
 from agent.src.scheduler.review import (
     SchedulerManager, ReviewSession, Rating,
     save_review_state, load_review_state
@@ -25,11 +25,9 @@ from agent.src.ai.prompt_builder import (
 # --- Paths ---
 COURSES_PATH = "data/courses.json"
 REVIEW_STATE_PATH = "data/review_state.json"
-VAULT_PATH = Path(
-    "/Users/dasmod/Library/Mobile Documents"
-    "/iCloud~md~obsidian/Documents/dasmod"
-    "/03 Life/Learning/Fields/Decentralized AI/Lessons"
-)
+# The flat folder of lesson files in your vault. The folder itself comes from
+# this environment variable (see .env.example), so no path lives in the code.
+LESSONS_PATH_VAR = "VAULT_LESSONS_PATH"
 
 
 def setup() -> SchedulerManager:
@@ -43,7 +41,9 @@ def setup() -> SchedulerManager:
 
 def load_lesson_content(lesson_name: str) -> str:
     """Find and read lesson content from the Obsidian vault."""
-    for file in VAULT_PATH.iterdir():
+    # Still no quiet fallback: an unset variable or a missing folder raises here.
+    lessons_dir = require_dir(LESSONS_PATH_VAR)
+    for file in lessons_dir.iterdir():
         if file.suffix == ".md" and lesson_name.lower() in file.stem.lower():
             return file.read_text(encoding="utf-8")
     return ""

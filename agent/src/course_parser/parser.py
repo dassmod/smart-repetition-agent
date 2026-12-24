@@ -6,28 +6,35 @@ This module scans your Obsidian vault for courses, parses their structure
 data for the FSRS spaced repetition scheduler.
 
 Usage:
-    python parser.py
+    python agent/src/course_parser/parser.py
+
+The courses folder is read from VAULT_COURSES_PATH (see .env.example).
 """
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
+import sys                # For the import plumbing below
 from pathlib import Path  # For handling file paths across operating systems
 import yaml               # For parsing YAML configuration files
 import re                 # For regular expressions (finding headings)
 from models import Heading, Lesson, Chapter, Course, save_courses_to_json
+
+# --- plumbing: let this script find agent.src when it is run by its file path ---
+ROOT = Path(__file__).resolve().parents[3]          # the repository folder
+sys.path.insert(0, str(ROOT))
+from agent.src.settings import require_dir
 
 
 # =============================================================================
 # CONFIGURATION
 # =============================================================================
 
-# Your Obsidian vault location - change this to YOUR path
-VAULT_PATH = Path("/Users/dasmod/Library/Mobile Documents/iCloud~md~obsidian/Documents/dasmod")
-
-# Where courses live within the vault
-COURSES_PATH = VAULT_PATH / "04 Resources" / "Courses"
+# Where your courses live: one sub-folder per course, each with a _course.yaml.
+# The folder itself comes from this environment variable, so no path to
+# anyone's vault lives in the code.
+COURSES_PATH_VAR = "VAULT_COURSES_PATH"
 
 # Where to save the JSON output
 OUTPUT_PATH = Path(__file__).parent.parent.parent.parent / "data" / "courses.json"
@@ -205,19 +212,22 @@ def load_course_config(course_path: Path) -> dict | None:
 # COURSE DISCOVERY FUNCTIONS
 # =============================================================================
 
-def find_courses() -> list:
+def find_courses(courses_path: Path) -> list:
     """
     Scan the courses folder and find all valid courses.
     
     A valid course is a folder containing a _course.yaml file.
     
+    Args:
+        courses_path: The folder that holds one sub-folder per course
+
     Returns:
         List of dicts, each with 'path' and 'config' keys
     """
     courses = []
     
     # Iterate through all items in the Courses folder
-    for item in COURSES_PATH.iterdir():
+    for item in courses_path.iterdir():
         # Skip files, we only want folders
         if not item.is_dir():
             continue
@@ -288,13 +298,16 @@ if __name__ == "__main__":
     Main entry point - runs when you execute: python parser.py
     """
     
+    # Fails here, by name, if VAULT_COURSES_PATH is unset or not a folder
+    courses_path = require_dir(COURSES_PATH_VAR)
+
     print("=" * 50)
     print("Smart Repetition Agent - Course Parser")
     print("=" * 50)
-    print(f"\nScanning: {COURSES_PATH}")
+    print(f"\nScanning: {courses_path}")
     
     # Step 1: Find all courses
-    found = find_courses()
+    found = find_courses(courses_path)
     
     # Step 2: Load full course data
     courses = []

@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from agent.src.retrieval.embedder import embed_texts, embed_query
+from agent.src.settings import resolve_lesson_path
 
 CHUNK_TARGET_WORDS = 200
 
@@ -75,7 +76,8 @@ class VaultIndex:
         for course in courses:
             for chapter in course['chapters']:
                 for lesson in chapter['lessons']:
-                    raw = Path(lesson['file_path']).read_text(encoding='utf-8')
+                    # Absolute for your own vault, relative to the repo for the demo course
+                    raw = resolve_lesson_path(lesson['file_path']).read_text(encoding='utf-8')
                     body = strip_frontmatter(raw)
                     self.lesson_content[lesson['name']] = body
 

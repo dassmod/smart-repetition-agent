@@ -1,0 +1,25 @@
+# What the code imports, pinned to the versions I built and last ran it with.
+#
+#   python -m pip install -r requirements.txt
+#
+# constraints.txt pins everything these packages pull in, so a clean install
+# reproduces that environment and does not drift to newer releases.
+-c constraints.txt
+
+# Scheduling, retrieval and the dialogue loop
+pyyaml==6.0.3               # course parser, demo data builder
+fsrs==6.3.1                 # FSRS scheduler (the py-fsrs project; its PyPI name is fsrs)
+numpy==2.5.0                # cosine similarity over the embeddings
+model2vec==0.8.2            # local static embeddings, no API key
+langgraph==1.2.4            # the dialogue graph: interrupt, resume, checkpointer
+anthropic==0.116.0          # question generation, grading, explain mode
+
+# Telegram bot
+python-telegram-bot==22.8
+
+# On-chain proof
+web3==7.16.0
+eth-account==0.13.7         # EIP-712 typed-data signing
+
+# Reads .env
+python-dotenv==1.2.2

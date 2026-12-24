@@ -1,7 +1,7 @@
 [
   {
     "title": "Coffee Brewing Science",
-    "path": "/Users/dasmod/Portfolio Projects/smart-repetition-agent/demo/Coffee Science",
+    "path": "demo/Coffee Science",
     "description": "A tiny two-lesson course used to demo the agent without needing your own Obsidian vault.",
     "total_lessons": 2,
     "total_words": 795,
@@ -14,7 +14,7 @@
           {
             "name": "Lesson 01 - Extraction and Strength",
             "chapter": "Extraction Basics",
-            "file_path": "/Users/dasmod/Portfolio Projects/smart-repetition-agent/demo/Coffee Science/Lesson 01 - Extraction and Strength.md",
+            "file_path": "demo/Coffee Science/Lesson 01 - Extraction and Strength.md",
             "word_count": 389,
             "difficulty": "beginner",
             "tags": [
@@ -46,7 +46,7 @@
           {
             "name": "Lesson 02 - Why Grind Size Changes Everything",
             "chapter": "Extraction Basics",
-            "file_path": "/Users/dasmod/Portfolio Projects/smart-repetition-agent/demo/Coffee Science/Lesson 02 - Why Grind Size Changes Everything.md",
+            "file_path": "demo/Coffee Science/Lesson 02 - Why Grind Size Changes Everything.md",
             "word_count": 406,
             "difficulty": "beginner",
             "tags": [

@@ -6,6 +6,8 @@ Usage:
     python demo/build_demo_data.py
 
 Writes to data/demo_courses.json - it never touches your real data/courses.json.
+Lesson paths are written relative to the repository, so the file comes out the
+same on every machine and the committed copy stays valid after a clone.
 To actually try the demo:
     cp data/demo_courses.json data/courses.json
     rm -rf data/vault_index   # force a fresh embed over the demo lessons
@@ -45,7 +47,8 @@ def read_lesson(lesson_path: Path, lesson_name: str, chapter_name: str) -> dict:
     return {
         "name": lesson_name,
         "chapter": chapter_name,
-        "file_path": str(lesson_path),
+        # Relative to the repo, with forward slashes: no machine's folders in the data
+        "file_path": lesson_path.relative_to(ROOT).as_posix(),
         "word_count": len(body.split()),
         "difficulty": frontmatter.get("difficulty"),
         "tags": frontmatter.get("tags", []),
@@ -74,7 +77,7 @@ def build_demo_course(course_dir: Path) -> dict:
 
     return {
         "title": config["title"],
-        "path": str(course_dir),
+        "path": course_dir.relative_to(ROOT).as_posix(),
         "description": config.get("description", ""),
         "total_lessons": sum(c["lesson_count"] for c in chapters),
         "total_words": sum(c["total_words"] for c in chapters),

@@ -18,6 +18,9 @@ contracts/foundry.lock
 contracts/broadcast/
 
 # General Data & Outputs
+# courses.json is your own parsed vault (or a copy of the demo data): it holds
+# paths from your machine, so it stays out of the repo like review_state.json
+data/courses.json
 data/review_state.json
 data/vault_index/
 out/

@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# Test runner. Nothing in the app imports it.
+pytest==9.2.0

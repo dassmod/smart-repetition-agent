@@ -214,20 +214,30 @@ The bot saves FSRS card state to `data/review_state.json`. All users share that 
 
 ### A sample dialogue
 
+The bot prints the frame of each message below, with the emoji and the long dashes, from `bot/telegram_bot.py`. The lesson, the question, the hint and the explanation are examples. Lines that start with `>` are the learner.
+
 ```
 📝 Card 1/6 — Level 3/4
 📖 Lesson 01 - Decentralized Training Protocols
 📂 Foundations of Distributed AI
 
 ❓ Why does gradient staleness slow convergence in asynchronous training?
+
 💡 Hint: Think about what happens when workers use outdated parameters.
+
+Type your answer, say you don't know to be taught, or use /skip
 
 > not so sure, explain it to me
 
-Alright, let's build this up from the ground...
-[a real, multi-turn explanation, styled on your own learning principles]
+🔍 One moment...
+
+[the model's explanation of the concept]
+
+Ask anything else about this, or say you're ready to continue.
 
 > ok got it, thanks
+
+🔍 One moment...
 
 🟠 bottomed_out — recorded as 1/4 at level 3/4
 ```

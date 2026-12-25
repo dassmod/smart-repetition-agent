@@ -4,12 +4,25 @@ This LangGraph tutor reads your Obsidian course notes, asks one question about t
 
 ## Status
 
-Parked since August 2026. What is true of the code as it stands:
+Parked since August 2026. What is true of the code today:
 
-- **Checked automatically:** 65 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
-- **Needs your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins. The demo steps were run from a fresh clone on 25 December 2026, without a working key. The install, the embedding model download and the search index worked. The demo then got no further than its first call to the Claude API, which is what [Try it without your own vault](#try-it-without-your-own-vault) says happens without a key or with a wrong one. No question was generated in that run.
-- **Started, not wired in:** one card per retrieval prompt, in `agent/src/course_parser/lesson_cards.py`. The scheduler still keeps two cards per lesson.
+- **Runs today, checked automatically:** 65 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
+- **Runs with your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins. The fresh-clone run of 25 December 2026 had no working key. In that run the install, the embedding model download and the search index worked. The demo then stopped at its first call to the Claude API, which is what [Try it without your own vault](#try-it-without-your-own-vault) says happens without a key or with a wrong one. No question was generated in that run.
+- **Not measured:** the answer grader (`agent/src/ai/answer_assessor.py`, model `claude-sonnet-5`) has no agreement number against a human yet. The search by meaning has no hit rate with the real embedding model yet.
+- **Parked, started and not wired in:** one card per retrieval prompt, in `agent/src/course_parser/lesson_cards.py`. Its tests pass. The scheduler still keeps two cards per lesson.
 - **Not built:** the local page that `STRATA.md` describes. That file is a spec, and no code for it exists yet.
+
+## Evidence you can check
+
+Each line gives a number, the command or the file behind it, and its limit.
+
+- **65 Python tests pass:** `python -m pytest`, with no network and no keys. Stand-ins replace the model, the embedding model and the chain.
+- **38 Foundry tests pass, 3 of them fuzz tests:** `cd contracts && forge test`. They run on a local test chain, not on Sepolia.
+- **53 of 57 planted breaks fail a test:** `python tests/mutations.py` breaks the Python code on purpose in 57 places, one at a time. The other 4 breaks are known gaps in code that no test reaches, and [Tests](#tests) names those parts.
+- **One EIP-712 encoding, held from both sides:** `tests/test_proof_signing.py` checks the Python signer, and `contracts/test/Eip712Interop.t.sol` checks the contract. A change of the `ReviewProof` type string on either side fails a test.
+- **CI:** workflow `tests` runs the Python tests on each push to `main` and on each pull request. Workflow `contracts` runs the Foundry tests when `contracts/` changes. Its last run was on 25 December 2026 (success, 38 tests).
+- **Search by meaning with local embeddings:** `python agent/graph/vault_search.py` needs no API key. The tutor dialogue does not call the search yet, and no test measures it with the real embedding model.
+- **Fresh clone, 25 December 2026:** the install, the embedding model download and the search index worked. The run had no working key, so the demo stopped at its first call to the Claude API.
 
 ## What it does
 

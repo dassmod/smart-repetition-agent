@@ -26,7 +26,7 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
 ## Features
 
 - **Search by meaning** - `VaultIndex.search` embeds the query on your machine, with no API key, and ranks all chunks by cosine similarity. Run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet: the dialogue and the bot load the whole lesson by its name
-- **FSRS spaced repetition** - State-of-the-art scheduling that learns your memory patterns
+- **FSRS spaced repetition** - The `fsrs` package schedules each card with its default parameters. This build keeps no review log, so it fits nothing to your own memory
 - **Adaptive dialogue loop** - A LangGraph graph asks one question, and Claude grades your answer with a score from 1 to 4. The code then branches at `SOLID_SCORE_THRESHOLD = 3`: a score of 3 or 4 ends the dialogue, and a lower score asks again one level easier
 - **"I don't know" teaching mode** - Say so, in your own words, typos and all, and the agent teaches the concept from the ground up for as long as you need, then records the card honestly
 - **Telegram bot that pauses** - A LangGraph checkpointer (`InMemorySaver`) pauses the dialogue between your messages, and each user has a separate paused dialogue. A paused dialogue lives in process memory, so a restart of the bot loses it. All users share one state file, `data/review_state.json`, and the bot has no access list, so run it for one learner
@@ -378,15 +378,9 @@ A passing test only counts if it can fail. `python tests/mutations.py` breaks th
 
 ## Why FSRS Over SM-2?
 
-FSRS (Free Spaced Repetition Scheduler) replaced SM-2 as the default in Anki:
+FSRS (Free Spaced Repetition Scheduler) keeps a stability and a difficulty for each card, and it sets the next review date from them. SM-2 keeps one ease factor for each card. This project needs the stability for a second purpose: the stability of a card sets the level of the next question (see the level table above).
 
-| Feature | SM-2 (Anki legacy) | FSRS |
-|---------|---------------------|------|
-| Efficiency | Baseline | 20-30% fewer reviews |
-| Personalization | Fixed intervals | Learns your memory patterns |
-| Accuracy | Good | 99.6% superiority in benchmarks |
-
-FSRS uses machine learning to model your individual forgetting curve, scheduling reviews at the optimal moment for retention.
+FSRS can fit its parameters to a log of your reviews. This build does not do that. It runs the `fsrs` package with the default parameters and a desired retention of 0.9 (`agent/src/scheduler/review.py`), and it discards the review log. So the schedule is not fitted to your own memory.
 
 ## Tech Stack
 

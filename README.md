@@ -274,12 +274,10 @@ Off-chain, everything is Python and LangGraph: the vault index, scheduling, the 
 
 ### Deployed contract
 
-| | |
-|---|---|
-| Network | Ethereum Sepolia (`chainId` 11155111) |
-| `ProofOfKnowledge` | [`0x048cC739CF53eCE45d325E142D20e476CD2e4A03`](https://sepolia.etherscan.io/address/0x048cC739CF53eCE45d325E142D20e476CD2e4A03) |
-| Deploy tx | [`0xedf18bda…b391f3d`](https://sepolia.etherscan.io/tx/0xedf18bda7a578bf718a44bcca51f6e33badad70eff660e75a13d22a16b391f3d) |
-| Owner / first attestor | [`0xAB396D3b5B8045f23029FE11D2a1286C0f1DF4e3`](https://sepolia.etherscan.io/address/0xAB396D3b5B8045f23029FE11D2a1286C0f1DF4e3) |
+- **Network:** Ethereum Sepolia (`chainId` 11155111)
+- **`ProofOfKnowledge`:** [`0x048cC739CF53eCE45d325E142D20e476CD2e4A03`](https://sepolia.etherscan.io/address/0x048cC739CF53eCE45d325E142D20e476CD2e4A03)
+- **Deploy transaction:** [`0xedf18bda…b391f3d`](https://sepolia.etherscan.io/tx/0xedf18bda7a578bf718a44bcca51f6e33badad70eff660e75a13d22a16b391f3d)
+- **Owner and first attestor:** [`0xAB396D3b5B8045f23029FE11D2a1286C0f1DF4e3`](https://sepolia.etherscan.io/address/0xAB396D3b5B8045f23029FE11D2a1286C0f1DF4e3)
 
 You can check the EIP-712 encoding against the live contract yourself, without a
 wallet or any gas:
@@ -384,16 +382,14 @@ FSRS can fit its parameters to a log of your reviews. This build does not do tha
 
 ## Tech stack
 
-| Component | Technology |
-|-----------|------------|
-| Language | Python 3.14 |
-| Agent orchestration | LangGraph (interrupt/checkpointer for pause-and-resume) |
-| Search by meaning | model2vec (local static embeddings, no API key), numpy (cosine similarity) |
-| Spaced repetition | py-fsrs (the `fsrs` package on PyPI) |
-| Question generation & grading | Claude API (Anthropic) |
-| Telegram interface | python-telegram-bot |
-| Blockchain | Solidity, Foundry, Sepolia testnet |
-| Bridge | web3.py + eth-account (EIP-712 typed-data signing) |
+- **Language:** Python 3.12, 3.13 or 3.14 (CI runs 3.14)
+- **Agent orchestration:** LangGraph (`interrupt` and a checkpointer for pause and resume)
+- **Search by meaning:** model2vec (local static embeddings, no API key) and numpy (cosine similarity over all chunks)
+- **Spaced repetition:** py-fsrs (the `fsrs` package on PyPI)
+- **Question generation and grading:** Claude API (Anthropic), model `claude-sonnet-5`
+- **Telegram interface:** python-telegram-bot
+- **Blockchain:** Solidity, Foundry, Ethereum Sepolia
+- **Bridge:** web3.py and eth-account (EIP-712 typed-data signing)
 
 ## Design principles
 

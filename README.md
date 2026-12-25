@@ -19,7 +19,7 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
     → the whole dialogue becomes one FSRS rating → the bot submits a signed proof to Ethereum Sepolia
 ```
 
-**The problem:** Traditional flashcard apps make you write your own cards, use outdated algorithms, quiz surface-level facts, mark you wrong and move on the instant you're unsure, and can't prove you actually learned anything.
+**The problem:** Most flashcard apps make you write your own cards and ask for surface facts. They mark a weak answer as wrong and move on. They keep no record of a review that another person can check.
 
 **The solution:** This agent reads your notes and loads the lesson that is due. It asks one question at the level that the card's FSRS stability sets. The model grades your answer with a score from 1 to 4, and the code chooses the next step from that score. A score of 3 or 4 ends the dialogue. A lower score asks again one level easier on the same lesson. "I don't know" opens a teaching conversation that ends when you say you are ready. It also runs as a Telegram bot. The bot pauses the dialogue between your messages, for as long as the bot process runs. The bot records a signed proof of each review on Ethereum Sepolia. Search by meaning is built too, and you can run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet.
 
@@ -32,7 +32,7 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
 - **Telegram bot that pauses** - A LangGraph checkpointer (`InMemorySaver`) pauses the dialogue between your messages, and each user has a separate paused dialogue. A paused dialogue lives in process memory, so a restart of the bot loses it. All users share one state file, `data/review_state.json`, and the bot has no access list, so run it for one learner
 - **Honest rating policy** - A dialogue that needed retries still records its *first* attempt's score, so an easier retry never inflates what gets scheduled or proven
 - **On-chain proof of knowledge** - The agent signs an EIP-712 attestation naming the learner; any relayer can submit it, and the `ProofOfKnowledge` contract on Ethereum Sepolia recovers the signer, checks it against an authorised attestor set, and credits the proof to the learner. Each session id is single-use, so an attestation cannot be replayed
-- **Interface-agnostic core** - The same graph drives a terminal demo and the Telegram bot through the identical pause/resume mechanism
+- **Interface-agnostic core** - The same graph nodes drive a terminal demo and the Telegram bot through the same pause and resume mechanism
 - **Bundled demo course** - Try the whole thing without configuring your own Obsidian vault at all
 
 ## Project structure
@@ -188,7 +188,7 @@ Then try the bundled demo above, or parse your own vault.
 python agent/graph/adaptive_dialogue.py
 ```
 
-It reads `data/courses.json`, so copy the demo data or parse your own vault first. Picks whichever real lesson is due, asks one question at the difficulty your FSRS history has earned, and reacts to your real answer: solid ends the dialogue, fuzzy retries one level easier, "I don't know" opens a real teaching conversation.
+It reads `data/courses.json`, so copy the demo data or parse your own vault first. It picks the due lesson with the lowest id and asks one question at the level that the card's FSRS stability sets. A solid answer ends the dialogue, a fuzzy answer asks again one level easier, and "I don't know" opens a teaching conversation.
 
 ### The Telegram bot
 
@@ -280,7 +280,7 @@ graph TD
 
 The vault index also holds the embeddings for search by meaning (`VaultIndex.search` in `agent/src/retrieval/store.py`). Outside the tests, only `agent/graph/vault_search.py` calls the search. Its query is a fixed string in that file, so edit the string to try your own query.
 
-Off-chain, everything is Python and LangGraph: the vault index, scheduling, the dialogue loop itself. Only the final, honest rating and a hash of what was studied cross onto the chain - the classic oracle pattern, expensive and subjective work stays off-chain, only a small verifiable proof goes on the immutable ledger.
+Off-chain, everything is Python and LangGraph: the vault index, scheduling, the dialogue loop itself. Only a signed proof goes on-chain. It holds the learner address, a hash of the lesson id, the score, the level and a session id. This is the oracle pattern: the grading stays off-chain, and the contract stores a small proof that anyone can read. The proof shows that an authorised attestor key signed this score for this learner address. It does not show that the score is right.
 
 ### Deployed contract
 
@@ -405,8 +405,8 @@ FSRS can fit its parameters to a log of your reviews. This build does not do tha
 
 - **Interface-agnostic core** - The exact same graph nodes drive a terminal demo and the Telegram bot; only how a question gets shown and an answer collected differs
 - **The model grades, the code branches** - The model gives a score from 1 to 4. A phrase list, and then the model, decide if you asked to be taught. The code chooses the next step from those two results with fixed rules, and the threshold is `SOLID_SCORE_THRESHOLD = 3`
-- **Honest signal over inflated scores** - The rating policy protects what FSRS and the chain actually learn about you, even when the conversation took several tries
-- **Oracle pattern, done properly** - Expensive, subjective AI compute happens off-chain; only a small, signed, verifiable proof goes on-chain, and it names the learner rather than the machine that submitted it
+- **First attempt decides the rating** - A dialogue with retries records the score of its first attempt, so an easier retry does not raise what FSRS and the chain record
+- **Oracle pattern** - The grading runs off-chain. Only a small signed proof goes on-chain, and it names the learner, not the address that submitted it
 - **Persistence** - The bot saves FSRS card state to `data/review_state.json` after each card. A paused dialogue lives in process memory, so a restart loses it
 
 ## License

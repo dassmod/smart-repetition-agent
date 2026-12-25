@@ -1,6 +1,6 @@
 # Smart Repetition Agent
 
-An agentic spaced-repetition tutor that reads your own notes, asks you real questions about them, and *adapts its own next move at runtime* instead of following a fixed script: if your answer is shaky, it drops the difficulty and asks again on the same material before deciding you're done, and if you say you don't know, it teaches the concept properly instead of just marking you wrong. Every session's outcome is scheduled with FSRS and provable on-chain.
+This LangGraph tutor reads your Obsidian course notes, asks one question about the due lesson, grades your answer with Claude, and schedules reviews with FSRS. The terminal demo saves no review state and submits no proof. The Telegram bot does both, and it submits each proof to the `ProofOfKnowledge` contract on Ethereum Sepolia (testnet).
 
 ## Status
 
@@ -16,7 +16,7 @@ Parked since August 2026. What is true of the code as it stands:
 ```
 Your notes → the lesson that is due is loaded by its name → Claude asks one question
     → you answer, or say you don't know → if fuzzy, try again easier; if unsure, get taught
-    → the whole dialogue collapses to one honest FSRS rating → proof goes on Ethereum
+    → the whole dialogue becomes one FSRS rating → the bot submits a signed proof to Ethereum Sepolia
 ```
 
 **The problem:** Traditional flashcard apps make you write your own cards, use outdated algorithms, quiz surface-level facts, mark you wrong and move on the instant you're unsure, and can't prove you actually learned anything.

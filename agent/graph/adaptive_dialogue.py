@@ -184,6 +184,12 @@ def diagnose(state: State) -> dict:
         state["question"]["question"], state["answer"], state["content"], system_prompt=prompt
     )
 
+    # A score outside 1 to 4, or of another type, has no FSRS rating and no
+    # branch. Stop here and say so, before it reaches the transcript.
+    score = assessment.get("score")
+    if type(score) is not int or not 1 <= score <= 4:
+        raise ValueError(f"The grader returned the score {score!r}. A score is an integer from 1 to 4.")
+
     entry = {
         "level": state["level"],
         "question": state["question"]["question"],

@@ -94,6 +94,18 @@ def test_a_solid_answer_ends_the_dialogue(model, thread):
     assert attempts(done) == [(2, 3)]
 
 
+@pytest.mark.parametrize("bad_score", [5, 0, "3", 2.5])
+def test_a_grader_score_that_is_not_an_integer_from_1_to_4_stops_the_run(model, thread, bad_score):
+    # 5 and 0 are out of range. "3" and 2.5 are the wrong type. None of them has an FSRS rating
+    model.scores = [bad_score]
+    start_dialogue(thread, *LESSON, 2)
+
+    with pytest.raises(ValueError, match="A score is an integer from 1 to 4") as error:
+        submit_answer(thread, "an answer")
+
+    assert repr(bad_score) in str(error.value)   # the message names the score it refused
+
+
 def test_a_fuzzy_answer_gets_an_easier_question_on_the_same_lesson(model, thread):
     model.scores = [2, 3]
     start_dialogue(thread, *LESSON, 2)

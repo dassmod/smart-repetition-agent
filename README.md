@@ -21,13 +21,13 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
 
 **The problem:** Traditional flashcard apps make you write your own cards, use outdated algorithms, quiz surface-level facts, mark you wrong and move on the instant you're unsure, and can't prove you actually learned anything.
 
-**The solution:** This agent reads your actual notes, loads the lesson that is due, generates one question at the difficulty your FSRS history says you've earned, and lets a real decision, made by the model at runtime, choose what happens next: solid answers end the dialogue, shaky ones retry one level easier on the same material, and "I don't know" opens an open-ended teaching conversation that only ends when you say you're ready. It also runs as a Telegram bot. The bot pauses the dialogue between your messages, for as long as the bot process runs. The bot records a signed proof of each review on Ethereum Sepolia. Search by meaning is built too, and you can run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet.
+**The solution:** This agent reads your notes and loads the lesson that is due. It asks one question at the level that the card's FSRS stability sets. The model grades your answer with a score from 1 to 4, and the code chooses the next step from that score. A score of 3 or 4 ends the dialogue. A lower score asks again one level easier on the same lesson. "I don't know" opens a teaching conversation that ends when you say you are ready. It also runs as a Telegram bot. The bot pauses the dialogue between your messages, for as long as the bot process runs. The bot records a signed proof of each review on Ethereum Sepolia. Search by meaning is built too, and you can run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet.
 
 ## Features
 
 - **Search by meaning** - `VaultIndex.search` embeds the query on your machine, with no API key, and ranks all chunks by cosine similarity. Run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet: the dialogue and the bot load the whole lesson by its name
 - **FSRS spaced repetition** - State-of-the-art scheduling that learns your memory patterns
-- **The adaptive dialogue loop** - A LangGraph agent that asks, grades your real answer with Claude, and decides at runtime whether to end the dialogue or retry one level easier - the actual agentic core, not a fixed pipeline
+- **Adaptive dialogue loop** - A LangGraph graph asks one question, and Claude grades your answer with a score from 1 to 4. The code then branches at `SOLID_SCORE_THRESHOLD = 3`: a score of 3 or 4 ends the dialogue, and a lower score asks again one level easier
 - **"I don't know" teaching mode** - Say so, in your own words, typos and all, and the agent teaches the concept from the ground up for as long as you need, then records the card honestly
 - **Telegram bot that pauses** - A LangGraph checkpointer (`InMemorySaver`) pauses the dialogue between your messages, and each user has a separate paused dialogue. A paused dialogue lives in process memory, so a restart of the bot loses it. All users share one state file, `data/review_state.json`, and the bot has no access list, so run it for one learner
 - **Honest rating policy** - A dialogue that needed retries still records its *first* attempt's score, so an easier retry never inflates what gets scheduled or proven
@@ -234,7 +234,7 @@ Alright, let's build this up from the ground...
 
 ## How the Adaptive Loop Actually Works
 
-Unlike a fixed quiz script, the next step is a real decision made after seeing your real answer:
+The model grades your answer with a score from 1 to 4. The code then chooses the next step with fixed rules (`route_after_diagnose` in `agent/graph/adaptive_dialogue.py`):
 
 | Your answer | What happens |
 |---|---|
@@ -404,7 +404,7 @@ FSRS uses machine learning to model your individual forgetting curve, scheduling
 ## Design Principles
 
 - **Interface-agnostic core** - The exact same graph nodes drive a terminal demo and the Telegram bot; only how a question gets shown and an answer collected differs
-- **Agentic, not scripted** - The down-a-rung and explain-mode decisions are made by reading real output at runtime, not branched on in advance
+- **The model grades, the code branches** - The model gives a score from 1 to 4. A phrase list, and then the model, decide if you asked to be taught. The code chooses the next step from those two results with fixed rules, and the threshold is `SOLID_SCORE_THRESHOLD = 3`
 - **Honest signal over inflated scores** - The rating policy protects what FSRS and the chain actually learn about you, even when the conversation took several tries
 - **Oracle pattern, done properly** - Expensive, subjective AI compute happens off-chain; only a small, signed, verifiable proof goes on-chain, and it names the learner rather than the machine that submitted it
 - **Persistence** - The bot saves FSRS card state to `data/review_state.json` after each card. A paused dialogue lives in process memory, so a restart loses it

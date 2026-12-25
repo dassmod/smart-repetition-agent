@@ -104,3 +104,29 @@ def test_every_proof_in_a_session_gets_its_own_session_id():
     # the contract accepts a session id once, so a repeated id would lose the second proof
     assert len({proof["session_id"] for proof in sent}) == 2
     assert {proof["learner"] for proof in sent} == {learner_address("42")}
+
+
+def test_a_failed_proof_does_not_stop_the_later_proofs_and_is_missing_from_the_hashes(capsys):
+    bridge = make_bridge()
+    attempted = []
+
+    def submit_proof(**proof):
+        attempted.append(proof["lesson_id"])
+        if proof["lesson_id"] == "lesson-b":
+            raise ConnectionError("RPC unreachable")   # stands in for the node, no network
+        return f"0xhash-{proof['lesson_id']}"
+
+    bridge.submit_proof = submit_proof
+    results = [
+        {"lesson_id": "lesson-a", "score": 3, "level": 1},
+        {"lesson_id": "lesson-b", "score": 2, "level": 1},
+        {"lesson_id": "lesson-c", "score": 4, "level": 2},
+    ]
+    hashes = bridge.submit_session_proofs(results, ["q1", "q2", "q3"], user_id="42")
+
+    # the bridge goes on after the failure: the third proof is still sent
+    assert attempted == ["lesson-a", "lesson-b", "lesson-c"]
+    # what the caller learns: one hash for each proof that was written, in order
+    assert hashes == ["0xhash-lesson-a", "0xhash-lesson-c"]
+    # what the caller does not learn from the hashes: which proof failed. The bridge only prints it
+    assert "Failed to submit proof for lesson-b: RPC unreachable" in capsys.readouterr().out

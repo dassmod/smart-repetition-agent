@@ -6,7 +6,7 @@ This LangGraph tutor reads your Obsidian course notes, asks one question about t
 
 Parked since August 2026. What is true of the code today:
 
-- **Runs today, checked automatically:** 69 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
+- **Runs today, checked automatically:** 70 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
 - **Runs with your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins. The fresh-clone run of 25 December 2026 had no working key. In that run the install, the embedding model download and the search index worked. The demo then stopped at its first call to the Claude API, which is what [Try it without your own vault](#try-it-without-your-own-vault) says happens without a key or with a wrong one. No question was generated in that run.
 - **Not measured:** the answer grader (`agent/src/ai/answer_assessor.py`, model `claude-sonnet-5`) has no agreement number against a human yet. The search by meaning has no hit rate with the real embedding model yet.
 - **Parked, started and not wired in:** one card per retrieval prompt, in `agent/src/course_parser/lesson_cards.py`. Its tests pass. The scheduler still keeps two cards per lesson.
@@ -16,9 +16,9 @@ Parked since August 2026. What is true of the code today:
 
 Each line gives a number, the command or the file behind it, and its limit.
 
-- **69 Python tests pass:** `python -m pytest`, with no network and no keys. Stand-ins replace the model, the embedding model and the chain.
+- **70 Python tests pass:** `python -m pytest`, with no network and no keys. Stand-ins replace the model, the embedding model and the chain.
 - **38 Foundry tests pass, 3 of them fuzz tests:** `cd contracts && forge test`. They run on a local test chain, not on Sepolia.
-- **55 of 59 planted breaks fail a test:** `python tests/mutations.py` breaks the Python code on purpose in 59 places, one at a time. The other 4 breaks are known gaps in code that no test reaches, and [Tests](#tests) names those parts.
+- **57 of 61 planted breaks fail a test:** `python tests/mutations.py` breaks the Python code on purpose in 61 places, one at a time. The other 4 breaks are known gaps in code that no test reaches, and [Tests](#tests) names those parts.
 - **One EIP-712 encoding, held from both sides:** `tests/test_proof_signing.py` checks the Python signer, and `contracts/test/Eip712Interop.t.sol` checks the contract. A change of the `ReviewProof` type string on either side fails a test.
 - **CI:** workflow `tests` runs the Python tests on each push to `main` and on each pull request. Workflow `contracts` runs the Foundry tests when `contracts/` changes. Its last run was on 25 December 2026 (success, 38 tests).
 - **Search by meaning with local embeddings:** `python agent/graph/vault_search.py` needs no API key. The tutor dialogue does not call the search yet, and no test measures it with the real embedding model.
@@ -90,7 +90,7 @@ smart-repetition-agent/
 │   ├── demo_courses.json           # the demo course, with paths relative to the repo
 │   ├── courses.json                # parsed course structure, gitignored (yours, once configured)
 │   └── review_state.json           # FSRS card states, gitignored (your personal progress)
-├── tests/                          # 69 Python tests, and mutations.py, which breaks the code to check them
+├── tests/                          # 70 Python tests, and mutations.py, which breaks the code to check them
 ├── requirements.txt                # what the code imports, pinned
 ├── constraints.txt                 # everything those packages pull in, pinned
 ├── requirements-dev.txt            # the above plus pytest
@@ -224,6 +224,8 @@ The bot needs more than the demo does:
 Commands: `/start`, `/review`, `/status`, `/skip`, `/stop`. The same dialogue loop drives the bot. A LangGraph checkpointer (`InMemorySaver`) pauses the dialogue between your messages, for as long as the bot process runs. A restart of the bot loses a paused dialogue.
 
 The bot saves FSRS card state to `data/review_state.json`. All users share that one file, and the bot has no access list. So anyone who finds the bot can use it, and each user changes the same cards.
+
+At the end of a session the bot submits one proof for each card. If one proof fails, the bot still submits the later proofs. The line "N proofs recorded on-chain" counts the proofs that were written. The "On-chain proofs" line of the session summary counts every attempt, so the two numbers differ after a failure. The bridge prints which proof failed, and the bot does not retry it.
 
 ### A sample dialogue
 
@@ -380,7 +382,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-69 tests, about ten seconds, no network and no keys. GitHub runs them on every push to `main` and on every pull request (`.github/workflows/tests.yml`).
+70 tests, about ten seconds, no network and no keys. GitHub runs them on every push to `main` and on every pull request (`.github/workflows/tests.yml`).
 
 Stand-ins replace the model, the embedding model and the chain, so the tests check what this repo decides and say nothing about how well a model answers:
 
@@ -392,13 +394,14 @@ Stand-ins replace the model, the embedding model and the chain, so the tests che
 | Which cards exist, when a card is due, and that review state survives a save and a load | The real FSRS scheduler, on the demo course |
 | Chunking, the cosine score, the ranking by it, and index save and load | A stand-in embedder that counts words |
 | The Python signer signs the digest printed under [Deployed contract](#deployed-contract), and every proof in a session gets its own session id | The test recovers the signer from that digest, and fails to once an input, the chain id or the contract address changes |
+| When one proof of a session fails, the bridge still sends the later proofs, and it returns a hash only for each proof that was written | A stand-in for `submit_proof` that fails on the second proof of three |
 | Lesson cards take only the prompts under their heading, and a card keeps its id when the prompts change order | Small lesson files that the test writes |
 | The vault parser reads a courses folder, and vault folders and keys reach the code from `.env` | The parser runs on the demo course in a scratch copy, and each entry point starts in a fresh interpreter |
 | The demo data matches the demo lessons, and no tracked file holds a home-folder path | The test runs the builder again and scans every tracked file |
 
 No test checks how good the generated questions and grades are, retrieval with the real embedding model, the Telegram bot's own handlers, the review loop of the legacy CLI, live submission to Sepolia, or what the terminal demo prints and reads.
 
-A passing test only counts if it can fail. `python tests/mutations.py` breaks the code on purpose in 59 places, one at a time, and prints the test that notices. 55 of the breaks sit in code the tests cover, and each of them fails a test. The other 4 sit in the untested parts named above, and they pass. They are in the script so that the limits can be run, and not only read.
+A passing test only counts if it can fail. `python tests/mutations.py` breaks the code on purpose in 61 places, one at a time, and prints the test that notices. 57 of the breaks sit in code the tests cover, and each of them fails a test. The other 4 sit in the untested parts named above, and they pass. They are in the script so that the limits can be run, and not only read.
 
 ## Why FSRS over SM-2?
 

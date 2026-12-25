@@ -14,18 +14,18 @@ Parked since August 2026. What is true of the code as it stands:
 ## What It Does
 
 ```
-Your notes → Semantic search finds the right passage → Claude asks one question
+Your notes → the lesson that is due is loaded by its name → Claude asks one question
     → you answer, or say you don't know → if fuzzy, try again easier; if unsure, get taught
     → the whole dialogue collapses to one honest FSRS rating → proof goes on Ethereum
 ```
 
 **The problem:** Traditional flashcard apps make you write your own cards, use outdated algorithms, quiz surface-level facts, mark you wrong and move on the instant you're unsure, and can't prove you actually learned anything.
 
-**The solution:** This agent reads your actual notes, finds material by *meaning* rather than filename, generates one question at the difficulty your FSRS history says you've earned, and lets a real decision, made by the model at runtime, choose what happens next: solid answers end the dialogue, shaky ones retry one level easier on the same material, and "I don't know" opens an open-ended teaching conversation that only ends when you say you're ready. It runs as a real Telegram bot where that whole conversation can pause for hours between your replies, and records a cryptographic proof of what you studied on Ethereum.
+**The solution:** This agent reads your actual notes, loads the lesson that is due, generates one question at the difficulty your FSRS history says you've earned, and lets a real decision, made by the model at runtime, choose what happens next: solid answers end the dialogue, shaky ones retry one level easier on the same material, and "I don't know" opens an open-ended teaching conversation that only ends when you say you're ready. It runs as a real Telegram bot where that whole conversation can pause for hours between your replies, and records a cryptographic proof of what you studied on Ethereum. Search by meaning is built too, and you can run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet.
 
 ## Features
 
-- **Semantic vault retrieval** - Finds lesson passages by meaning (local embeddings, no API key), not by matching filenames
+- **Search by meaning** - `VaultIndex.search` embeds the query on your machine, with no API key, and ranks all chunks by cosine similarity. Run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet: the dialogue and the bot load the whole lesson by its name
 - **FSRS spaced repetition** - State-of-the-art scheduling that learns your memory patterns
 - **The adaptive dialogue loop** - A LangGraph agent that asks, grades your real answer with Claude, and decides at runtime whether to end the dialogue or retry one level easier - the actual agentic core, not a fixed pipeline
 - **"I don't know" teaching mode** - Say so, in your own words, typos and all, and the agent teaches the concept from the ground up for as long as you need, then records the card honestly
@@ -256,7 +256,7 @@ A dialogue with retries still gets rated on its **first** attempt only - that's 
 
 ```mermaid
 graph TD
-    A["Vault + FSRS state<br/>(your notes, or the bundled demo)"] --> B["Vault Index<br/>search by meaning"]
+    A["Vault + FSRS state<br/>(your notes, or the bundled demo)"] --> B["Vault index<br/>whole lesson, loaded by its name"]
     A --> C["FSRS Scheduler<br/>which lesson, what level"]
     B --> D["Adaptive Dialogue Loop<br/>ask → answer → diagnose →<br/>downgrade or explain if needed"]
     C --> D
@@ -266,7 +266,9 @@ graph TD
     F --> H["Blockchain Proof<br/>ProofOfKnowledge.sol, Ethereum Sepolia"]
 ```
 
-Off-chain, everything is Python and LangGraph: retrieval, scheduling, the dialogue loop itself. Only the final, honest rating and a hash of what was studied cross onto the chain - the classic oracle pattern, expensive and subjective work stays off-chain, only a small verifiable proof goes on the immutable ledger.
+The vault index also holds the embeddings for search by meaning (`VaultIndex.search` in `agent/src/retrieval/store.py`). Outside the tests, only `agent/graph/vault_search.py` calls the search. Its query is a fixed string in that file, so edit the string to try your own query.
+
+Off-chain, everything is Python and LangGraph: the vault index, scheduling, the dialogue loop itself. Only the final, honest rating and a hash of what was studied cross onto the chain - the classic oracle pattern, expensive and subjective work stays off-chain, only a small verifiable proof goes on the immutable ledger.
 
 ### Deployed contract
 
@@ -390,7 +392,7 @@ FSRS uses machine learning to model your individual forgetting curve, scheduling
 |-----------|------------|
 | Language | Python 3.14 |
 | Agent orchestration | LangGraph (interrupt/checkpointer for pause-and-resume) |
-| Semantic retrieval | model2vec (local static embeddings, no API key), numpy (cosine similarity) |
+| Search by meaning | model2vec (local static embeddings, no API key), numpy (cosine similarity) |
 | Spaced repetition | py-fsrs (the `fsrs` package on PyPI) |
 | Question generation & grading | Claude API (Anthropic) |
 | Telegram interface | python-telegram-bot |

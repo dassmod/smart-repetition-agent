@@ -21,7 +21,7 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
 
 **The problem:** Traditional flashcard apps make you write your own cards, use outdated algorithms, quiz surface-level facts, mark you wrong and move on the instant you're unsure, and can't prove you actually learned anything.
 
-**The solution:** This agent reads your actual notes, loads the lesson that is due, generates one question at the difficulty your FSRS history says you've earned, and lets a real decision, made by the model at runtime, choose what happens next: solid answers end the dialogue, shaky ones retry one level easier on the same material, and "I don't know" opens an open-ended teaching conversation that only ends when you say you're ready. It runs as a real Telegram bot where that whole conversation can pause for hours between your replies, and records a cryptographic proof of what you studied on Ethereum. Search by meaning is built too, and you can run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet.
+**The solution:** This agent reads your actual notes, loads the lesson that is due, generates one question at the difficulty your FSRS history says you've earned, and lets a real decision, made by the model at runtime, choose what happens next: solid answers end the dialogue, shaky ones retry one level easier on the same material, and "I don't know" opens an open-ended teaching conversation that only ends when you say you're ready. It also runs as a Telegram bot. The bot pauses the dialogue between your messages, for as long as the bot process runs. The bot records a signed proof of each review on Ethereum Sepolia. Search by meaning is built too, and you can run it with `python agent/graph/vault_search.py`. The tutor dialogue does not call it yet.
 
 ## Features
 
@@ -29,7 +29,7 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
 - **FSRS spaced repetition** - State-of-the-art scheduling that learns your memory patterns
 - **The adaptive dialogue loop** - A LangGraph agent that asks, grades your real answer with Claude, and decides at runtime whether to end the dialogue or retry one level easier - the actual agentic core, not a fixed pipeline
 - **"I don't know" teaching mode** - Say so, in your own words, typos and all, and the agent teaches the concept from the ground up for as long as you need, then records the card honestly
-- **Pausable, multi-user Telegram bot** - Built on LangGraph's checkpointer, so a real conversation survives a real gap between your replies, and many users' paused dialogues run independently in one process
+- **Telegram bot that pauses** - A LangGraph checkpointer (`InMemorySaver`) pauses the dialogue between your messages, and each user has a separate paused dialogue. A paused dialogue lives in process memory, so a restart of the bot loses it. All users share one state file, `data/review_state.json`, and the bot has no access list, so run it for one learner
 - **Honest rating policy** - A dialogue that needed retries still records its *first* attempt's score, so an easier retry never inflates what gets scheduled or proven
 - **On-chain proof of knowledge** - The agent signs an EIP-712 attestation naming the learner; any relayer can submit it, and the `ProofOfKnowledge` contract on Ethereum Sepolia recovers the signer, checks it against an authorised attestor set, and credits the proof to the learner. Each session id is single-use, so an attestation cannot be replayed
 - **Interface-agnostic core** - The same graph drives a terminal demo and the Telegram bot through the identical pause/resume mechanism
@@ -208,7 +208,9 @@ The bot needs more than the demo does:
 
 - A contract that accepts your key. The bot signs every proof with `SEPOLIA_PRIVATE_KEY`, and the contract only takes signatures from an authorised attestor. The contract under [Deployed contract](#deployed-contract) authorises my key. To record proofs of your own, deploy a copy with `contracts/script/Deploy.s.sol` and put its address in `.env`.
 
-Commands: `/review`, `/status`, `/skip`, `/stop`. The same dialogue loop drives it, paused between your messages via a LangGraph checkpointer, so it survives a real gap between question and reply, however long.
+Commands: `/start`, `/review`, `/status`, `/skip`, `/stop`. The same dialogue loop drives the bot. A LangGraph checkpointer (`InMemorySaver`) pauses the dialogue between your messages, for as long as the bot process runs. A restart of the bot loses a paused dialogue.
+
+The bot saves FSRS card state to `data/review_state.json`. All users share that one file, and the bot has no access list. So anyone who finds the bot can use it, and each user changes the same cards.
 
 ### A sample dialogue
 
@@ -260,7 +262,7 @@ graph TD
     A --> C["FSRS Scheduler<br/>which lesson, what level"]
     B --> D["Adaptive Dialogue Loop<br/>ask → answer → diagnose →<br/>downgrade or explain if needed"]
     C --> D
-    D <--> E["Telegram Bot<br/>pauses between real messages"]
+    D <--> E["Telegram bot<br/>pauses between messages, in process memory"]
     D --> F["rate_dialogue<br/>first attempt only"]
     F --> G["FSRS Update<br/>saved to disk, next due date"]
     F --> H["Blockchain Proof<br/>ProofOfKnowledge.sol, Ethereum Sepolia"]
@@ -405,7 +407,7 @@ FSRS uses machine learning to model your individual forgetting curve, scheduling
 - **Agentic, not scripted** - The down-a-rung and explain-mode decisions are made by reading real output at runtime, not branched on in advance
 - **Honest signal over inflated scores** - The rating policy protects what FSRS and the chain actually learn about you, even when the conversation took several tries
 - **Oracle pattern, done properly** - Expensive, subjective AI compute happens off-chain; only a small, signed, verifiable proof goes on-chain, and it names the learner rather than the machine that submitted it
-- **Persistence** - FSRS card state and a paused dialogue's full context both survive between sessions
+- **Persistence** - The bot saves FSRS card state to `data/review_state.json` after each card. A paused dialogue lives in process memory, so a restart loses it
 
 ## License
 

@@ -7,11 +7,11 @@ This LangGraph tutor reads your Obsidian course notes, asks one question about t
 Parked since August 2026. What is true of the code as it stands:
 
 - **Checked automatically:** 65 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
-- **Needs your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins. The demo steps were run from a fresh clone on 25 December 2026, without a working key. The install, the embedding model download and the search index worked. The demo then got no further than its first call to the Claude API, which is what [Try It Without Your Own Vault](#try-it-without-your-own-vault) says happens without a key or with a wrong one. No question was generated in that run.
+- **Needs your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins. The demo steps were run from a fresh clone on 25 December 2026, without a working key. The install, the embedding model download and the search index worked. The demo then got no further than its first call to the Claude API, which is what [Try it without your own vault](#try-it-without-your-own-vault) says happens without a key or with a wrong one. No question was generated in that run.
 - **Started, not wired in:** one card per retrieval prompt, in `agent/src/course_parser/lesson_cards.py`. The scheduler still keeps two cards per lesson.
 - **Not built:** the local page that `STRATA.md` describes. That file is a spec, and no code for it exists yet.
 
-## What It Does
+## What it does
 
 ```
 Your notes → the lesson that is due is loaded by its name → Claude asks one question
@@ -35,7 +35,7 @@ Your notes → the lesson that is due is loaded by its name → Claude asks one 
 - **Interface-agnostic core** - The same graph drives a terminal demo and the Telegram bot through the identical pause/resume mechanism
 - **Bundled demo course** - Try the whole thing without configuring your own Obsidian vault at all
 
-## Project Structure
+## Project structure
 
 ```
 smart-repetition-agent/
@@ -86,7 +86,7 @@ smart-repetition-agent/
 └── README.md
 ```
 
-## Try It Without Your Own Vault
+## Try it without your own vault
 
 A bundled two-lesson course ships in `demo/`, so you can try the dialogue loop without a vault. Do the [Installation](#installation) steps first, then:
 
@@ -107,7 +107,7 @@ The demo has two limits. A fresh clone has only new cards, and a new card starts
 
 The repo ships `data/demo_courses.json`, and it is exactly what `python demo/build_demo_data.py` writes. Run that script only after changing the demo lessons.
 
-## Using Your Own Obsidian Vault
+## Using your own Obsidian vault
 
 ```
 Your-Vault/
@@ -129,7 +129,7 @@ rm -rf data/vault_index   # the index still holds the old lessons
 
 The parser writes `data/courses.json`. The search index in `data/vault_index` does not notice that the courses changed, and a stale index hands the dialogue an empty lesson. Delete it after every parse.
 
-### `_course.yaml` Format
+### `_course.yaml` format
 
 ```yaml
 title: "Your Course Title"
@@ -144,7 +144,7 @@ chapters:
       - "Lesson 03 - Topic"
 ```
 
-### Lesson Frontmatter
+### Lesson frontmatter
 
 Each `.md` file can include optional frontmatter:
 
@@ -232,7 +232,7 @@ Alright, let's build this up from the ground...
 🟠 bottomed_out — recorded as 1/4 at level 3/4
 ```
 
-## How the Adaptive Loop Actually Works
+## How the adaptive loop works
 
 The model grades your answer with a score from 1 to 4. The code then chooses the next step with fixed rules (`route_after_diagnose` in `agent/graph/adaptive_dialogue.py`):
 
@@ -376,13 +376,13 @@ No test checks how good the generated questions and grades are, retrieval with t
 
 A passing test only counts if it can fail. `python tests/mutations.py` breaks the code on purpose in 57 places, one at a time, and prints the test that notices. 53 of the breaks sit in code the tests cover, and each of them fails a test. The other 4 sit in the untested parts named above, and they pass. They are in the script so that the limits can be run, and not only read.
 
-## Why FSRS Over SM-2?
+## Why FSRS over SM-2?
 
 FSRS (Free Spaced Repetition Scheduler) keeps a stability and a difficulty for each card, and it sets the next review date from them. SM-2 keeps one ease factor for each card. This project needs the stability for a second purpose: the stability of a card sets the level of the next question (see the level table above).
 
 FSRS can fit its parameters to a log of your reviews. This build does not do that. It runs the `fsrs` package with the default parameters and a desired retention of 0.9 (`agent/src/scheduler/review.py`), and it discards the review log. So the schedule is not fitted to your own memory.
 
-## Tech Stack
+## Tech stack
 
 | Component | Technology |
 |-----------|------------|
@@ -395,7 +395,7 @@ FSRS can fit its parameters to a log of your reviews. This build does not do tha
 | Blockchain | Solidity, Foundry, Sepolia testnet |
 | Bridge | web3.py + eth-account (EIP-712 typed-data signing) |
 
-## Design Principles
+## Design principles
 
 - **Interface-agnostic core** - The exact same graph nodes drive a terminal demo and the Telegram bot; only how a question gets shown and an answer collected differs
 - **The model grades, the code branches** - The model gives a score from 1 to 4. A phrase list, and then the model, decide if you asked to be taught. The code chooses the next step from those two results with fixed rules, and the threshold is `SOLID_SCORE_THRESHOLD = 3`

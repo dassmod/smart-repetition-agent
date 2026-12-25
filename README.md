@@ -7,7 +7,7 @@ An agentic spaced-repetition tutor that reads your own notes, asks you real ques
 Parked since August 2026. What is true of the code as it stands:
 
 - **Checked automatically:** 65 Python tests on every push to `main` and on every pull request, with no network and no keys, and 38 Foundry tests whenever the contract changes. [Tests](#tests) says what they cover and what they do not.
-- **Needs your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins.
+- **Needs your own keys, so no automatic check covers it:** the terminal demo (Claude API), the Telegram bot, and proof submission to Sepolia. I last ran these by hand in the summer of 2026, with the package versions that `requirements.txt` now pins. The demo steps were run from a fresh clone on 25 December 2026, without a working key. The install, the embedding model download and the search index worked. The demo then got no further than its first call to the Claude API, which is what [Try It Without Your Own Vault](#try-it-without-your-own-vault) says happens without a key or with a wrong one. No question was generated in that run.
 - **Started, not wired in:** one card per retrieval prompt, in `agent/src/course_parser/lesson_cards.py`. The scheduler still keeps two cards per lesson.
 - **Not built:** the local page that `STRATA.md` describes. That file is a spec, and no code for it exists yet.
 
